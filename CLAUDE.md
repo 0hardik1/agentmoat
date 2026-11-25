@@ -97,6 +97,9 @@ CI (`.github/workflows/ci.yml`) gates on `make lint`, `make test`, and
   from GPU Feature Discovery labels. `sandbox.go` lists the pods on nodes
   that run sandboxed pods (gVisor or EKS Nitro Sandboxes) and warns when
   runc workloads share them; a failed pod list degrades to an info finding.
+  `runsc.go` holds `MinRunsc`, the oldest gVisor release the preflight
+  accepts without a warning (from the probed `facts.Runsc`); a test keeps
+  the pin at or above it.
   See `docs/preflight.md`.
 - `pkg/probe/`: the nvproxy probe. Creates one pod on a gVisor node that
   runs the host `runsc` (hostPath, read-only, non-root, under runc), parses

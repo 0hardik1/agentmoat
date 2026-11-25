@@ -179,7 +179,7 @@ func gpuFacts(nv *schema.NvproxyFacts, groups ...schema.GPUNodeGroup) *schema.Cl
 }
 
 func TestEvaluate_GPUFindings(t *testing.T) {
-	probed := &schema.NvproxyFacts{RunscVersion: "release-20260817.0", SupportedDrivers: []string{"535.183.06", "550.54.15"}}
+	probed := &schema.NvproxyFacts{RunscVersion: "release-20261123.0", SupportedDrivers: []string{"535.183.06", "550.54.15"}}
 	t4 := schema.GPUNodeGroup{Product: "Tesla-T4", Driver: "535.183.06", Nodes: 2, MatchingNodes: 2}
 	cases := []struct {
 		name    string
@@ -204,7 +204,7 @@ func TestEvaluate_GPUFindings(t *testing.T) {
 			name:    "supported card and driver: ready info",
 			facts:   gpuFacts(probed, t4),
 			wantIDs: []string{FindingGPUNvproxyReady},
-			wantMsg: "runsc release-20260817.0 nvproxy supports",
+			wantMsg: "runsc release-20261123.0 nvproxy supports",
 		},
 		{
 			name:    "supported card, unsupported driver: warn",

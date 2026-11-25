@@ -70,6 +70,8 @@ carries them under `spec.findings[].id`. Only `error` findings block.
 | `sandbox-node-runc-colocation` | warn | Nodes that run sandboxed pods (the target RuntimeClass, or the EKS Nitro Sandbox classes `isolated-sandbox` and `confidential-sandbox`) also run `runc` pods that no DaemonSet owns. A container escape from one of them is node root, and node root can reach the credentials of every pod on the node. | Taint the sandbox nodes and tolerate the taint only from sandboxed pods (the shipped RuntimeClass already tolerates `runtime=gvisor:NoSchedule`), then move the listed pods off. See [`gvisor-vs-nitro-sandboxes.md`](gvisor-vs-nitro-sandboxes.md). |
 | `sandbox-pod-aws-credentials` | info | Sandboxed pods get AWS credentials from EKS Pod Identity or IRSA (detected from the environment the EKS webhooks inject). The sandbox does not hide them from the node. agentmoat does not read IAM, so role breadth is not checked. | One least-privilege role per sandboxed workload; restrict who can create pods that name a sandbox RuntimeClass. |
 | `sandbox-colocation-unchecked` | info | The pods on the sandbox nodes could not be listed. | Grant `list` on `pods`. |
+| `runsc-below-minimum` | warn | The probed `runsc` is older than the minimum release (`MinRunsc` in `pkg/preflight/runsc.go`, now `20261123.0`). Older releases let a process in a sandbox read the `/proc/[pid]/fdinfo` of a process of another uid in the same sandbox, and run the Sentry in a host chroot without `nosuid`, `nodev` and `noexec`. Neither shows at run time. | Rebuild the gVisor node group on the minimum release or newer (the agentmoat AMI pins it), roll the nodes, and re-run the probe. |
+| `runsc-version-unparsed` | info | The probed `runsc` printed a version that is not a `release-yyyymmdd.N` tag (a development build), so the minimum cannot be checked. | Confirm the build includes the fixes of the minimum release. |
 | `nvproxy-probe-dry-run` | info | `probe nvproxy` described its pod and created nothing. | Re-run with `--dry-run=false`. |
 | `nvproxy-probe-skipped` | warn | The preflight has an error finding, so there was no node to run the probe pod on. | Fix the error findings first. |
 | `nvproxy-probe-failed` | warn | The probe pod did not complete or its output did not parse. | The message names the cause (image pull, timeout, `runsc` path). |
@@ -82,7 +84,12 @@ carries them under `spec.findings[].id`. Only `error` findings block.
 | `seccomp-probe-failed` | warn | A trial did not start, or its Sentry log could not be read. One finding per workload. | The message names the cause (scheduling, image pull, no log on the node). |
 | `seccomp-probe-skipped` | warn | The probe ran no trial for a workload (or for any): the preflight has an error finding, the audit RuntimeClass is missing, or the workload could not be read. | The message names the cause. For the RuntimeClass: `kubectl apply -f deploy/runtimeclass-seccomp-audit.yaml`. |
 
-GPU, probe, seccomp and sandbox findings never block. The sandbox facts (under
+GPU, probe, seccomp, sandbox and `runsc` version findings never block. The
+`runsc` version findings need the version that `agentmoat probe nvproxy`
+reads from a node (`spec.facts.runsc`), or a report that carries it
+(`--facts`); the plain preflight reads only the Kubernetes API, which does
+not show it, so it reports neither. The probe reads one node, so check each
+gVisor node group. The sandbox facts (under
 `spec.facts.sandbox`) and findings appear only once some pod runs sandboxed,
 so a cluster that has not migrated yet reports exactly what it did before.
 GPU findings also refine the `gpu-passthrough` verdict (see

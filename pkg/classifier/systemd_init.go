@@ -38,10 +38,9 @@ package classifier
 
 import (
 	"fmt"
-	"regexp"
-	"strconv"
 
 	"github.com/0hardik1/agentmoat/internal/schema"
+	"github.com/0hardik1/agentmoat/pkg/preflight"
 	"github.com/0hardik1/agentmoat/pkg/scanner"
 	corev1 "k8s.io/api/core/v1"
 )
@@ -137,13 +136,13 @@ func refineSystemdInit(_ scanner.Workload, facts *schema.ClusterFacts, base Seve
 	if facts == nil {
 		return Refinement{}, false
 	}
-	version := runscVersion(facts)
+	version := preflight.RunscVersion(facts)
 	if version == "" {
 		return Refinement{Severity: base, Note: fmt.Sprintf(
 			"Cluster facts: the installed runsc release is unknown; run 'agentmoat probe nvproxy --dry-run=false' and pass its report with --facts to check it against release-%s.",
 			SystemdMinRunsc)}, true
 	}
-	older, ok := runscOlderThan(version, SystemdMinRunsc)
+	older, ok := preflight.RunscOlderThan(version, SystemdMinRunsc)
 	switch {
 	case !ok:
 		return Refinement{Severity: base, Note: fmt.Sprintf(
@@ -158,46 +157,4 @@ func refineSystemdInit(_ scanner.Workload, facts *schema.ClusterFacts, base Seve
 			"Cluster facts: runsc %s supports systemd; confirm the sandbox runs with in-sandbox-cgroup=v2 (runsc.toml, or the pod annotation dev.gvisor.flag.in-sandbox-cgroup), which agentmoat cannot see.",
 			version)}, true
 	}
-}
-
-// runscVersion returns the probed runsc release string, or "". Reports
-// saved by a probe from before facts.Runsc existed carry the same value
-// under the GPU facts only, so fall back to it.
-func runscVersion(facts *schema.ClusterFacts) string {
-	if facts.Runsc != nil && facts.Runsc.Version != "" {
-		return facts.Runsc.Version
-	}
-	if facts.GPU != nil && facts.GPU.Nvproxy != nil {
-		return facts.GPU.Nvproxy.RunscVersion
-	}
-	return ""
-}
-
-// runscTagRe matches a gVisor release as `runsc --version` prints it
-// ("release-20260914.0") or as the download URLs spell it ("20260914.0").
-var runscTagRe = regexp.MustCompile(`^(?:release-)?(\d{8})\.(\d+)$`)
-
-// runscOlderThan reports whether release a is older than release b,
-// comparing the date and then the point number. ok is false when either
-// does not parse (a development build prints no release tag).
-func runscOlderThan(a, b string) (older, ok bool) {
-	ad, an, okA := parseRunscTag(a)
-	bd, bn, okB := parseRunscTag(b)
-	if !okA || !okB {
-		return false, false
-	}
-	if ad != bd {
-		return ad < bd, true
-	}
-	return an < bn, true
-}
-
-func parseRunscTag(s string) (date, point int, ok bool) {
-	m := runscTagRe.FindStringSubmatch(s)
-	if m == nil {
-		return 0, 0, false
-	}
-	date, errD := strconv.Atoi(m[1])
-	point, errP := strconv.Atoi(m[2])
-	return date, point, errD == nil && errP == nil
 }

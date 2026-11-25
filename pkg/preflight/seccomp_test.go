@@ -63,21 +63,3 @@ func TestSeccompFindings(t *testing.T) {
 		})
 	}
 }
-
-func TestRunscBefore(t *testing.T) {
-	t.Parallel()
-	for _, tc := range []struct {
-		a, b         string
-		before, okay bool
-	}{
-		{"release-20261123.0", "20261123.1", true, true},
-		{"release-20261123.1", "20261123.1", false, true},
-		{"release-20261201.0", "20261123.1", false, true},
-		{"0.0.0-dev", "20261123.1", false, false},
-	} {
-		before, ok := runscBefore(tc.a, tc.b)
-		if before != tc.before || ok != tc.okay {
-			t.Errorf("runscBefore(%q, %q) = %v, %v", tc.a, tc.b, before, ok)
-		}
-	}
-}
