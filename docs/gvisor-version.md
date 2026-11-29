@@ -14,10 +14,10 @@ The same `yyyymmdd.N` tag appears in three load-bearing files:
 | `kind/Dockerfile.gvisor-node` | `ARG GVISOR_VERSION=...` |
 | `scripts/build-gvisor-node.sh` | `GVISOR_VERSION="${GVISOR_VERSION:-...}"` |
 
-The current pin is `20261123.1`. `make check-gvisor-version` fails when the
+The current pin is `20261123.2`. `make check-gvisor-version` fails when the
 three disagree.
 
-gVisor tags look like `release-20261123.1` on GitHub and in `runsc --version`.
+gVisor tags look like `release-20261123.2` on GitHub and in `runsc --version`.
 The download URLs drop the `release-` prefix, so the pin is written without it.
 
 ## Why a pin, and not the apt repository or `latest`
@@ -206,12 +206,22 @@ the oldest release the preflight accepts on a node without the
 access (gVisor PR 17107) and the Sentry chroot keeps `nosuid`, `nodev` and
 `noexec` on its root mount (gVisor PR 17743).
 
-The minimum stays at `20261123.0` while the pin is `20261123.1`. The fixes
-behind it are in both. What `20261123.1` adds is a change of behavior, not a
-fix: runsc loads the container's OCI seccomp filter by default, which can
-refuse syscalls a workload makes. The seccomp probe covers that release on
-its own (`seccomp-runsc-before-default`), so raising the minimum to it would
-warn nodes on `20261123.0` into an upgrade that wants a trial first.
+The minimum stays at `20261123.0` while the pin is `20261123.2`. The fixes
+behind it are in all three releases. What `20261123.1` adds is a change of
+behavior, not a fix: runsc loads the container's OCI seccomp filter by
+default, which can refuse syscalls a workload makes. The seccomp probe covers
+that release on its own (`seccomp-runsc-before-default`), so raising the
+minimum to it would warn nodes on `20261123.0` into an upgrade that wants a
+trial first.
+
+The pin skips `20261123.1`. With containerd 2.x, that release's shim runs
+every container of a pod in one shim, and mounting the rootfs of a
+many-layer image can end the OS thread that started the pod's `runsc wait`;
+the parent-death signal then kills it, the sandbox stops, and the next
+container fails with "cannot start container ... in state stopped" (gVisor
+issue 18019). `20261123.2` carries only the fix (gVisor PR 18033, cherry-picked
+as PR 18055): the shim starts such commands on a thread that stays until the
+command exits.
 
 The bump script does not move it. Raise it by hand, and only for a fix that
 matters to agentmoat users: a newer minimum warns on every node that has not
