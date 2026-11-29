@@ -16,9 +16,7 @@ package preflight
 
 import (
 	"fmt"
-	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/0hardik1/agentmoat/internal/schema"
@@ -83,7 +81,7 @@ func seccompFindings(f *schema.ClusterFacts) []schema.PreflightFinding {
 			continue
 		}
 		ran++
-		if before, ok := runscBefore(w.RunscVersion, schema.OCISeccompDefaultRelease); ok && before {
+		if before, ok := RunscOlderThan(w.RunscVersion, schema.OCISeccompDefaultRelease); ok && before {
 			oldRunsc[w.RunscVersion] = append(oldRunsc[w.RunscVersion], ref)
 		}
 		if fd, ok := ranTrialFinding(w, ref); ok {
@@ -228,30 +226,4 @@ func orUnknown(s string) string {
 		return "version unknown"
 	}
 	return s
-}
-
-var releaseTagRe = regexp.MustCompile(`^(?:release-)?(\d{8})\.(\d+)$`)
-
-// runscBefore reports whether release a is older than release b. ok is
-// false when either does not parse.
-func runscBefore(a, b string) (before, ok bool) {
-	ad, an, okA := parseRelease(a)
-	bd, bn, okB := parseRelease(b)
-	if !okA || !okB {
-		return false, false
-	}
-	if ad != bd {
-		return ad < bd, true
-	}
-	return an < bn, true
-}
-
-func parseRelease(s string) (date, point int, ok bool) {
-	m := releaseTagRe.FindStringSubmatch(s)
-	if m == nil {
-		return 0, 0, false
-	}
-	d, err1 := strconv.Atoi(m[1])
-	p, err2 := strconv.Atoi(m[2])
-	return d, p, err1 == nil && err2 == nil
 }

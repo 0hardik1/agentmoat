@@ -172,26 +172,3 @@ func TestClassifyWithFacts_SystemdInitOverride(t *testing.T) {
 		t.Fatalf("old runsc with info override = %s, want incompatible", v.Compatibility)
 	}
 }
-
-func TestRunscOlderThan(t *testing.T) {
-	cases := []struct {
-		a, b          string
-		older, wantOK bool
-	}{
-		{a: "release-20260817.0", b: "20260831.0", older: true, wantOK: true},
-		{a: "release-20260831.0", b: "20260831.0", older: false, wantOK: true},
-		{a: "release-20260831.1", b: "20260831.0", older: false, wantOK: true},
-		{a: "release-20260830.12", b: "20260831.0", older: true, wantOK: true},
-		{a: "20261201.0", b: "20260831.0", older: false, wantOK: true},
-		{a: "release-2026083.0", b: "20260831.0"},
-		{a: "", b: "20260831.0"},
-		{a: "0.0.0", b: "20260831.0"},
-		{a: "release-20260914.0-rc1", b: "20260831.0"},
-	}
-	for _, tc := range cases {
-		older, ok := runscOlderThan(tc.a, tc.b)
-		if older != tc.older || ok != tc.wantOK {
-			t.Errorf("runscOlderThan(%q, %q) = (%v, %v), want (%v, %v)", tc.a, tc.b, older, ok, tc.older, tc.wantOK)
-		}
-	}
-}

@@ -197,6 +197,28 @@ mention of the old tag in the tree is reported as a warning. If the mention
 is a pin, add its file to the script's `FILES` list. History and test
 fixtures that name the tag on purpose can stay as they are.
 
+## The minimum release in the preflight
+
+The pin is what agentmoat installs. `MinRunsc` in `pkg/preflight/runsc.go` is
+the oldest release the preflight accepts on a node without the
+`runsc-below-minimum` warning (see [`preflight.md`](preflight.md)). It is
+`20261123.0`, the first release where `/proc/[pid]/fdinfo` needs ptrace read
+access (gVisor PR 17107) and the Sentry chroot keeps `nosuid`, `nodev` and
+`noexec` on its root mount (gVisor PR 17743).
+
+The minimum stays at `20261123.0` while the pin is `20261123.1`. The fixes
+behind it are in both. What `20261123.1` adds is a change of behavior, not a
+fix: runsc loads the container's OCI seccomp filter by default, which can
+refuse syscalls a workload makes. The seccomp probe covers that release on
+its own (`seccomp-runsc-before-default`), so raising the minimum to it would
+warn nodes on `20261123.0` into an upgrade that wants a trial first.
+
+The bump script does not move it. Raise it by hand, and only for a fix that
+matters to agentmoat users: a newer minimum warns on every node that has not
+been rebuilt. `TestPinnedReleaseMeetsMinRunsc` fails when the pin is older
+than the minimum, so the node agentmoat builds always passes its own
+preflight.
+
 Two things the script cannot bump for you, both in the release notes of the
 new tag:
 

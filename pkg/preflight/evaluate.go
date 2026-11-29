@@ -122,6 +122,7 @@ func Evaluate(facts *schema.ClusterFacts) []schema.PreflightFinding {
 	out = append(out, gpuFindings(facts)...)
 	out = append(out, sandboxFindings(facts)...)
 	out = append(out, seccompFindings(facts)...)
+	out = append(out, runscFloorFindings(facts)...)
 	SortFindings(out)
 	return out
 }
