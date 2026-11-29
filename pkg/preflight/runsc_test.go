@@ -135,7 +135,7 @@ func TestPinnedReleaseMeetsMinRunsc(t *testing.T) {
 		{"kind/Dockerfile.gvisor-node", regexp.MustCompile(`(?m)^ARG GVISOR_VERSION=(\d{8}\.\d+)`)},
 	}
 	for _, p := range pins {
-		b, err := os.ReadFile(filepath.Join(root, p.file))
+		b, err := os.ReadFile(filepath.Join(root, p.file)) // #nosec G304 -- a fixed list of repo files, not input.
 		if err != nil {
 			t.Fatalf("read %s: %v", p.file, err)
 		}
