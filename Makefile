@@ -55,7 +55,7 @@ GORELEASER_VERSION ?= v2.20.3
 
 # Declare every target as phony. None of these targets produce a file at the
 # literal name of the target, so Make should always run the recipe.
-.PHONY: help build test lint tidy clean version release-snapshot check-gvisor-version check-gvisor-latest check-device-cgroup check-oci-seccomp seccomp-probe-smoke kind-build kind-up kind-down e2e scan mcp-smoke offline-smoke
+.PHONY: help build test lint tidy clean version release-snapshot check-gvisor-version check-gvisor-latest check-device-cgroup check-oci-seccomp check-sctp seccomp-probe-smoke kind-build kind-up kind-down e2e scan mcp-smoke offline-smoke
 
 help: ## Print this help message (default target).
 	@# The awk pattern below scans this Makefile for lines of the form
@@ -102,6 +102,14 @@ check-oci-seccomp: ## Check that a RuntimeDefault pod on gVisor is really filter
 	@# sandbox. Runs a RuntimeDefault pod and an Unconfined control on the
 	@# gvisor RuntimeClass and compares unshare(2). Works on kind and on EKS.
 	@./scripts/check-oci-seccomp.sh $(if $(CONTEXT),--context $(CONTEXT))
+
+check-sctp: ## Check that a gVisor pod cannot open an SCTP socket, with a runc control on kind (CONTEXT=<name>; RUNC_CONTROL=1 or 0 to force the control on or off).
+	@# Linux commit f2540da93a11 fixes an SCTP use-after-free that an
+	@# unprivileged runc pod can reach (fix in v7.4-rc4; not yet in 6.12.y on
+	@# Nov 30, 2026). gVisor's netstack has no SCTP, so the call never reaches
+	@# the host kernel. The runc control loads sctp.ko on its node, so it runs
+	@# by default only on kind; see the script's header.
+	@./scripts/check-sctp-socket.sh $(if $(CONTEXT),--context $(CONTEXT)) $(if $(filter 1,$(RUNC_CONTROL)),--runc-control)$(if $(filter 0,$(RUNC_CONTROL)),--no-runc-control)
 
 seccomp-probe-smoke: build ## Run `agentmoat probe seccomp --dry-run=false` on three test workloads and check its report (needs the audit RuntimeClass).
 	@KUBE_CONTEXT=$(CONTEXT) ./scripts/seccomp-probe-smoke.sh

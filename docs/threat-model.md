@@ -49,6 +49,19 @@ Out-of-bounds write via `PACKET_RX_RING`. Sentry does not implement
 `PACKET_RX_RING`; the vulnerable code path cannot be triggered. See the
 [gVisor blog post on this CVE](https://gvisor.dev/blog/2020/09/18/containing-a-real-vulnerability/).
 
+### SCTP use-after-free fixed by Linux commit f2540da93a11 (no CVE yet)
+
+`sctp_sendmsg()` could free an association that another thread had peeled
+off to a new socket, a double free or use-after-free that an unprivileged
+user can reach (introduced in v4.15 by commit a0ff660058b8). The fix is in
+v7.4-rc4 and is tagged for stable; on Nov 30, 2026 the 6.12 and 6.18
+stable branches did not have it yet. From a `runc` pod, the first
+`socket(AF_INET, ..., IPPROTO_SCTP)` autoloads `sctp.ko` on most
+distributions, and containerd's default seccomp profile does not filter
+the protocol. gVisor's netstack (and its host network mode) creates only
+TCP, UDP and ICMP sockets, so the call fails in the Sentry and no SCTP code
+in the host kernel runs. `make check-sctp` checks this on a real node.
+
 ## What gVisor does NOT protect against
 
 - **Application-level vulnerabilities.** SQL injection, prompt injection
