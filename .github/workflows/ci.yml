@@ -34,7 +34,10 @@
 #     Unconfined control) and scripts/seccomp-probe-smoke.sh (`agentmoat
 #     probe seccomp --dry-run=false` reports the syscall the filter refused).
 #     runsc enforces the OCI filter from release 20261123.1, so this job is
-#     what fails if a pin or a node config loses that.
+#     what fails if a pin or a node config loses that. It also runs
+#     scripts/check-sctp-socket.sh: a gVisor pod must not be able to open an
+#     SCTP socket, and a runc control records what the runner's kernel gives
+#     the same pod (that result is reported, not judged).
 #
 # Caching:
 #   * actions/setup-go@v7 transparently caches the module cache (~/go/pkg/mod)
@@ -215,6 +218,13 @@ jobs:
 
       - name: probe seccomp reports the refused syscall
         run: make seccomp-probe-smoke
+
+      # The runc control opens an SCTP socket on the runner's own kernel,
+      # which may load sctp.ko there; the runner is thrown away after the
+      # job. Whether the runner's kernel ships sctp.ko does not change the
+      # pass: only the gVisor pod is judged.
+      - name: A gVisor pod cannot open an SCTP socket (runc control recorded)
+        run: make check-sctp
 
       - name: Node state on failure
         if: failure()

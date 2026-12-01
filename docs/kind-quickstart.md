@@ -55,6 +55,7 @@ admitted with that selector and lands on the worker.
 ./bin/agentmoat probe nvproxy --dry-run=false          # one pod at a time, reads runsc's nvproxy driver list, deleted after
 kubectl apply -f deploy/runtimeclass-seccomp-audit.yaml
 make check-oci-seccomp                                 # a RuntimeDefault pod is really filtered inside the sandbox
+make check-sctp                                        # a gVisor pod cannot open an SCTP socket; a runc pod's result is recorded
 ./bin/agentmoat scan -n agentmoat-e2e
 ./bin/agentmoat plan -n agentmoat-e2e -o json > plan.json
 ./bin/agentmoat apply --plan plan.json                 # dry-run by default

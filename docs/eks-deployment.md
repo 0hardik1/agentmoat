@@ -44,6 +44,14 @@ The supported shape is a mixed cluster:
    `deploy/runtimeclass-seccomp-audit.yaml` (the AMI registers its handler)
    and run `agentmoat probe seccomp`; see
    [`preflight.md`](preflight.md#seccomp-probe).
+6. Run `make check-sctp CONTEXT=<your EKS context>` (or
+   `scripts/check-sctp-socket.sh --context <ctx>`). It starts a pod on the
+   gVisor pool and checks that it cannot open an SCTP socket; exit `0`
+   means the sandbox refuses it. On EKS the runc control is off by
+   default, because its `socket()` call loads `sctp.ko` on a runc node
+   until that node reboots. Pass `RUNC_CONTROL=1` (`--runc-control`) only
+   on a node you are willing to expose, for example one that already
+   blocks the module with `install sctp /bin/false`.
 
 See [`preflight.md`](preflight.md) for the full finding list.
 
